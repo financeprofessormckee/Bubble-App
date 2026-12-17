@@ -86,6 +86,16 @@ This quiz is not a scientific diagnostic instrument. It is not intended to measu
 
 Like any short quiz, it simplifies complex social and economic experiences. Instructors should present the results as a starting point for discussion rather than as a definitive measure.
 
+## Running the tests
+
+The scoring model has Node tests that read the scoring code straight from `index.html`. With Node.js installed, run:
+
+```
+node tests/model-tests.cjs
+```
+
+No packages need to be installed.
+
 ## Credits
 This project is a modernized and adapted version of a social-distance quiz originally inspired by Charles Murray’s 2012 cultural-distance exercise.
 
