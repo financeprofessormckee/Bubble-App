@@ -432,7 +432,7 @@ function renderQuiz(){
       <h2 class="qtext">${q.text}</h2>
       <div class="opts">
         ${q.opts.map((o,idx)=>`
-          <button class="opt ${chosen===idx?"sel":""}" onclick="choose(${idx})">
+          <button class="opt ${chosen===idx?"sel":""}" aria-pressed="${chosen===idx}" onclick="choose(${idx})">
             <span class="key">${idx+1}</span>
             <span>${o.t}</span>
           </button>`).join("")}
@@ -450,7 +450,7 @@ function choose(idx){
   state.answers[q.id] = idx;
   // reflect selection immediately
   const btns = app.querySelectorAll(".opt");
-  btns.forEach((b,k)=>b.classList.toggle("sel", k===idx));
+  btns.forEach((b,k)=>{ b.classList.toggle("sel", k===idx); b.setAttribute("aria-pressed", String(k===idx)); });
   // fill progress to include this answer
   const pf=document.getElementById("pf"); if(pf) pf.style.width = Math.round(((state.i+1)/TOTAL)*100)+"%";
   setTimeout(next, 260);
