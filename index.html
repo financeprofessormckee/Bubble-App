@@ -50,6 +50,8 @@
     mix-blend-mode:multiply;
   }
   .wrap{position:relative;z-index:1;max-width:var(--maxw);margin:0 auto;padding:28px 22px 80px;}
+  /* headings take focus after a screen change (focusHeading); they aren't controls, so no ring */
+  h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
   .mono{font-family:"Spline Sans Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;}
   .serif{font-family:"Fraunces",Georgia,serif;}
 
@@ -401,7 +403,16 @@ function renderIntro(){
   </div>`;
 }
 
-function start(){ state.screen="quiz"; state.i=0; render(); }
+// After a screen is replaced, move focus to its heading so keyboard and
+// screen-reader users land on the new question or results, not on <body>.
+function focusHeading(){
+  const h = app.querySelector("h1, h2");
+  if(!h) return;
+  h.setAttribute("tabindex","-1");
+  h.focus({preventScroll:true});
+}
+
+function start(){ state.screen="quiz"; state.i=0; render(); focusHeading(); }
 
 function renderQuiz(){
   const q = QUESTIONS[state.i];
@@ -445,11 +456,11 @@ function choose(idx){
   setTimeout(next, 260);
 }
 function next(){
-  if(state.i < TOTAL-1){ state.i++; render(); window.scrollTo({top:0,behavior:"instant"}); }
-  else { state.screen="results"; render(); window.scrollTo({top:0,behavior:"instant"}); }
+  if(state.i < TOTAL-1){ state.i++; render(); focusHeading(); window.scrollTo({top:0,behavior:"instant"}); }
+  else { state.screen="results"; render(); focusHeading(); window.scrollTo({top:0,behavior:"instant"}); }
 }
 function back(){
-  if(state.i>0){ state.i--; render(); window.scrollTo({top:0,behavior:"instant"}); }
+  if(state.i>0){ state.i--; render(); focusHeading(); window.scrollTo({top:0,behavior:"instant"}); }
 }
 
 document.addEventListener("keydown",(e)=>{
@@ -568,7 +579,7 @@ function renderResults(){
   }, 250); });
 }
 
-function restart(){ state.answers={}; state.i=0; state.screen="intro"; render(); window.scrollTo({top:0,behavior:"instant"}); }
+function restart(){ state.answers={}; state.i=0; state.screen="intro"; render(); focusHeading(); window.scrollTo({top:0,behavior:"instant"}); }
 function copyScore(b,r){
   const txt = `My 2026 "bubble" scores: Updated ${b}/100, Refined ${r}/100 (higher = thinner bubble; U.S. median \u2248 ${MEDIAN}).`;
   const el=document.getElementById("copybtn");
