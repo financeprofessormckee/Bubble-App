@@ -159,5 +159,47 @@ test('bands split the 0-100 scale at 20, 40, 60 and 80', () => {
   eq(band(100), 'Very thin bubble');
 });
 
+// Presses on a stand-in page: the real choose(), next() and back(), with a clock we control.
+function quiz() {
+  const from = html.indexOf('let advance=null'), to = html.indexOf('document.addEventListener("keydown"');
+  assert.ok(from > 0 && to > from, 'could not find the answer buttons code in index.html');
+  let now = 1000, id = 0;
+  const timers = new Map();
+  const c = vm.createContext({
+    QUESTIONS, TOTAL: QUESTIONS.length, state: { screen: 'quiz', i: 0, answers: {} },
+    app: { querySelectorAll: () => [] }, document: { getElementById: () => null },
+    render() {}, focusHeading() {}, window: { scrollTo() {} }, performance: { now: () => now },
+    setTimeout: (fn, ms) => { timers.set(++id, { fn, due: now + ms }); return id; },
+    clearTimeout: (t) => timers.delete(t),
+  });
+  vm.runInContext(html.slice(from, to), c);
+  c.wait = (ms) => {
+    now += ms;
+    for (const [t, { fn, due }] of [...timers]) if (due <= now && timers.delete(t)) fn();
+  };
+  return c;
+}
+
+test('a double tap answers one question and moves on by one', () => {
+  for (const gap of [50, 200, 270, 400]) {
+    const q = quiz();
+    q.choose(0); q.wait(gap); q.choose(0); q.wait(1000);
+    eq(q.state.i, 1, `presses ${gap} ms apart`);
+    eq(Object.keys(q.state.answers).length, 1);
+  }
+});
+
+test('a quick correction keeps the second answer, and Back or Skip cancels the pending move', () => {
+  let q = quiz();
+  q.choose(0); q.wait(150); q.choose(1); q.wait(1000);
+  eq([q.state.i, q.state.answers[QUESTIONS[0].id]], [1, 1]);
+  q.choose(0); q.wait(100); q.next(); q.wait(1000);
+  eq(q.state.i, 2);
+  q.choose(0); q.wait(100); q.back(); q.wait(1000);
+  eq(q.state.i, 1);
+  q.choose(0); q.wait(1000);
+  eq(q.state.i, 2, 'a normal press still works');
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

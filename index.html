@@ -447,7 +447,11 @@ function renderQuiz(){
   requestAnimationFrame(()=>{ document.getElementById("pf").style.width = pct+"%"; });
 }
 
+// One press moves on one question: a quick second press only replaces the answer,
+// and a press just after a question appears is the tail of a double tap.
+let advance=null, shownAt=0;
 function choose(idx){
+  if(performance.now()-shownAt < 300) return;
   const q = QUESTIONS[state.i];
   state.answers[q.id] = idx;
   // reflect selection immediately
@@ -455,13 +459,18 @@ function choose(idx){
   btns.forEach((b,k)=>{ b.classList.toggle("sel", k===idx); b.setAttribute("aria-pressed", String(k===idx)); });
   // fill progress to include this answer
   const pf=document.getElementById("pf"); if(pf) pf.style.width = Math.round(((state.i+1)/TOTAL)*100)+"%";
-  setTimeout(next, 260);
+  clearTimeout(advance);
+  advance=setTimeout(next, 260);
 }
 function next(){
+  clearTimeout(advance);
+  shownAt=performance.now();
   if(state.i < TOTAL-1){ state.i++; render(); focusHeading(); window.scrollTo({top:0,behavior:"instant"}); }
   else { state.screen="results"; render(); focusHeading(); window.scrollTo({top:0,behavior:"instant"}); }
 }
 function back(){
+  clearTimeout(advance);
+  shownAt=performance.now();
   if(state.i>0){ state.i--; render(); focusHeading(); window.scrollTo({top:0,behavior:"instant"}); }
 }
 
