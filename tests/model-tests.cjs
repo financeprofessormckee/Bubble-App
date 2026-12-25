@@ -159,20 +159,30 @@ test('bands split the 0-100 scale at 20, 40, 60 and 80', () => {
   eq(band(100), 'Very thin bubble');
 });
 
-// Presses on a stand-in page: the real choose(), next() and back(), with a clock we control.
+// Presses on a stand-in page: the real start(), choose(), next(), back() and number keys,
+// with a clock we control.
 function quiz() {
-  const from = html.indexOf('let advance=null'), to = html.indexOf('document.addEventListener("keydown"');
-  assert.ok(from > 0 && to > from, 'could not find the answer buttons code in index.html');
+  const cut = (a, b) => {
+    const from = html.indexOf(a), to = html.indexOf(b, from);
+    assert.ok(from > 0 && to > from, 'could not find the answer buttons code in index.html');
+    return html.slice(from, to);
+  };
   let now = 1000, id = 0;
   const timers = new Map();
   const c = vm.createContext({
     QUESTIONS, TOTAL: QUESTIONS.length, state: { screen: 'quiz', i: 0, answers: {} },
-    app: { querySelectorAll: () => [] }, document: { getElementById: () => null },
+    app: { querySelectorAll: () => [] },
+    document: {
+      getElementById: () => null,
+      activeElement: { closest: () => true }, // focus is on the question
+      addEventListener: (type, fn) => { c[type] = fn; },
+    },
     render() {}, focusHeading() {}, window: { scrollTo() {} }, performance: { now: () => now },
     setTimeout: (fn, ms) => { timers.set(++id, { fn, due: now + ms }); return id; },
     clearTimeout: (t) => timers.delete(t),
   });
-  vm.runInContext(html.slice(from, to), c);
+  vm.runInContext(cut('function start(){', 'function renderQuiz(){') +
+    cut('let advance=null', 'function deltaText('), c);
   c.wait = (ms) => {
     now += ms;
     for (const [t, { fn, due }] of [...timers]) if (due <= now && timers.delete(t)) fn();
@@ -199,6 +209,25 @@ test('a quick correction keeps the second answer, and Back or Skip cancels the p
   eq(q.state.i, 1);
   q.choose(0); q.wait(1000);
   eq(q.state.i, 2, 'a normal press still works');
+});
+
+test('a double tap on Begin does not answer question 1', () => {
+  const q = quiz();
+  q.start(); q.wait(150); q.choose(2); q.wait(1000);
+  eq([q.state.i, Object.keys(q.state.answers).length], [0, 0]);
+  q.choose(2); q.wait(1000);
+  eq(q.state.i, 1, 'a normal press still works');
+});
+
+test('a number key held down answers one question', () => {
+  const q = quiz();
+  const press = (repeat) => q.keydown({ key: '2', repeat });
+  press(false); q.wait(500);
+  for (let n = 0; n < 60; n++) { press(true); q.wait(33); }
+  q.wait(1000);
+  eq([q.state.i, Object.keys(q.state.answers).length], [1, 1]);
+  press(false); q.wait(1000);
+  eq(q.state.i, 2, 'the next press still works');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
