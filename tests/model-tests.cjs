@@ -230,5 +230,63 @@ test('a number key held down answers one question', () => {
   eq(q.state.i, 2, 'the next press still works');
 });
 
+// Full runs from issue #6, as number keys in question order.
+const RUNS = [
+  ['double-click example', '34211 3334111 6312 1111121112132121 121112', 81, 75],
+  ['still in college, one way', '12322 3112124 6311 1211221213232222 122123', 29, 38],
+  ['still in college, the other way', '12322 3342124 6311 1211221113232222 122123', 33, 47],
+  ['small-town student', '23311 3122114 6112 1113111123233222 121121', 63, 42],
+  ['first-generation student', '34112 3344122 5312 1212221223213233 121113', 55, 65],
+];
+const answersFor = (keys) => {
+  const k = keys.replace(/ /g, '');
+  eq(k.length, QUESTIONS.length);
+  const a = {};
+  QUESTIONS.forEach((q, i) => { a[q.id] = Number(k[i]) - 1; });
+  return a;
+};
+test('five full runs keep their scores after the wording changes', () => {
+  for (const [name, keys, updated, refined] of RUNS) {
+    const r = compute(answersFor(keys));
+    eq([r.bubble, r.refined], [updated, refined], name);
+  }
+});
+
+test('the results text names no habit or dimension the student may not have', () => {
+  const from = html.indexOf('function deltaText('), to = html.indexOf('function renderResults(');
+  const c = vm.createContext({ MEDIAN: 41 });
+  vm.runInContext(html.slice(from, to), c);
+  for (const [b, r] of [[93, 54], [63, 42], [55, 65]]) {
+    assert.ok(!/truck|restaurant|live TV|spectator|roots|neighborhood|close friends/i.test(c.deltaText(b, r).html));
+  }
+  for (const score of [10, 30, 50, 70, 90]) {
+    assert.ok(c.interpText(score).startsWith('<p>By your Updated score,'), String(score));
+  }
+  assert.ok(!html.includes('U.S. median ${MEDIAN}') && !html.includes('U.S. median \\u2248'));
+});
+
+test('Change an answer reopens the last question with every answer kept', () => {
+  const from = html.indexOf('function changeAnswer('), to = html.indexOf('function copyScore(');
+  let asked = 0, reply = false, leave;
+  const answers = answersFor(RUNS[0][1]);
+  const c = vm.createContext({
+    TOTAL: QUESTIONS.length, state: { screen: 'results', i: 37, answers }, shownAt: 0,
+    performance: { now: () => 5 }, render() {}, focusHeading() {},
+    confirm: () => { asked++; return reply; },
+    window: { scrollTo() {}, addEventListener: (type, fn) => { leave = fn; } },
+  });
+  vm.runInContext(html.slice(from, to), c);
+  const warns = () => { let w = false; leave({ preventDefault() { w = true; } }); return w; };
+  eq(warns(), false, 'no warning on the results');
+  c.changeAnswer();
+  eq([c.state.screen, c.state.i, Object.keys(c.state.answers).length], ['quiz', 37, 38]);
+  eq(warns(), true, 'leaving mid-quiz warns');
+  c.restart();
+  eq([asked, Object.keys(c.state.answers).length], [1, 38], 'declining keeps the answers');
+  reply = true; c.restart();
+  eq([c.state.screen, Object.keys(c.state.answers).length], ['intro', 0]);
+  eq(warns(), false, 'no warning before the first answer');
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

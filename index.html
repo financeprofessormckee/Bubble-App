@@ -153,7 +153,8 @@
   .bar .brow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;}
   .bar .bname{font-weight:600;font-size:15px;}
   .bar .bname small{font-weight:400;color:var(--ink-soft);font-size:12.5px;margin-left:7px;}
-  .bar .bval{font-family:"Spline Sans Mono",monospace;font-size:13px;color:var(--brick);font-weight:600;}
+  .bar .bval{font-family:"Spline Sans Mono",monospace;font-size:13px;color:var(--brick);font-weight:600;white-space:nowrap;}
+  .scale-note{font-size:11.5px;color:var(--ink-soft,inherit);text-align:center;margin-top:4px;}
   .bar-track{height:9px;background:var(--paper-2);border:1px solid var(--rule);border-radius:6px;overflow:hidden;}
   .bar-fill{height:100%;background:linear-gradient(90deg,var(--brick),var(--brick-deep));border-radius:6px;width:0;transition:width .9s cubic-bezier(.3,.1,.1,1);}
 
@@ -222,7 +223,7 @@ const QUESTIONS = [
     {t:"Hands-on, physical, service, frontline, trades, caregiving, or I work in the home",b:0,r:{B:4}}]},
   {id:"income",section:"Work & money",text:"Roughly where does your household income fall relative to the U.S. median (about $80,000)?",opts:[
     {t:"Well above it (roughly top 20%, $150k+)",b:0,r:{B:0}},
-    {t:"Somewhat above it (~$80k\u2013150k)",b:0,r:{B:1}},
+    {t:"Somewhat above it (over $80k, up to ~$150k)",b:0,r:{B:1}},
     {t:"Around the median (~$55k\u201380k)",b:0,r:{B:3}},
     {t:"Below the median (under ~$55k)",b:0,r:{B:5}}]},
   {id:"ladder",section:"Work & money",text:"Picture a ladder of where people stand in the U.S.: the top rung is people with the most money, education, and respected jobs; the bottom is the least. Where would you put yourself today?",opts:[
@@ -300,8 +301,8 @@ const QUESTIONS = [
     {t:"No",b:0,r:{}}]},
   {id:"reference",section:"Daily life & culture",text:"Which of these is part of your normal life?",opts:[
     {t:"Dollar General / Walmart",b:2,r:{}},
-    {t:"Both, honestly",b:1,r:{}},
     {t:"Whole Foods / Erewhon / Trader Joe's",b:0,r:{}},
+    {t:"Both, honestly",b:1,r:{}},
     {t:"Neither",b:1,r:{}}]},
   {id:"sport",section:"Daily life & culture",text:"Do you closely follow a mainstream spectator sport \u2014 the NFL, college football, NASCAR, etc.?",opts:[
     {t:"Yes, closely",b:2,r:{D:4}},
@@ -325,7 +326,7 @@ const QUESTIONS = [
   {id:"polfriend",section:"Your people",text:"Do you have a close friend with whom you strongly and broadly disagree about politics?",opts:[
     {t:"Yes",b:4,r:{E:4}},
     {t:"No",b:0,r:{E:0}}]},
-  {id:"ncfriend",section:"Your people",text:"Is one of your close friends someone who never went to college (and not because they couldn't afford it)?",opts:[
+  {id:"ncfriend",section:"Your people",text:"Is one of your close friends someone who never went to college, for reasons other than cost?",opts:[
     {t:"Yes",b:5,r:{E:4}},
     {t:"No",b:0,r:{E:0}}]},
   {id:"friend_manual",section:"Your people",text:"Is one of your close friends someone who works a manual, service, or frontline job (trades, retail, food service, driving, warehouse, caregiving)?",opts:[
@@ -399,6 +400,9 @@ function renderIntro(){
     </div>
     <div class="note">
       <b>Same scale, same direction.</b> On both scores, <b>higher means a thinner bubble</b> (more contact with mainstream America); lower means a thicker one. They use the original quiz's 0&ndash;100 units, so the numbers are directly comparable: if you'd have scored 40 on the old quiz and you get 32 here, that's a real drop in the same metric, not a different ruler.
+    </div>
+    <div class="note">
+      <b>Still in college?</b> For household income, use the household that supports you. For work, use your current or most recent job; if you've never had one, choose the first answer. Read &ldquo;since finishing school&rdquo; as since high school.
     </div>
     <button class="btn btn-primary" onclick="start()">Begin the quiz</button>
     <div class="meta">${TOTAL} questions · about 4&ndash;6 minutes · your quiz results aren't stored or sent anywhere</div>
@@ -488,17 +492,17 @@ document.addEventListener("keydown",(e)=>{
 
 function deltaText(b,r){
   const gap=b-r;
-  if(gap>=10) return {lab:"The two scores disagree", html:`Your bubble looks <b>thinner on the old quiz's lifestyle markers</b> than on the structural measure. You tick a lot of mainstream-culture boxes (the truck, the chain restaurants, live TV, the spectator sport), but your roots, current footing, neighborhood, information diet, and social circle are more enclosed than those habits suggest. This is exactly the gap Murray's consumption-based quiz tends to miss.`};
-  if(gap<=-10) return {lab:"The two scores disagree", html:`Your structural and social ties to mainstream America run <b>deeper than the old quiz's consumption markers capture</b>. Your background, where you live, how you get information, and especially who your close friends are connect you more than a lifestyle-based read would say. The old quiz would have underrated you.`};
+  if(gap>=10) return {lab:"The two scores disagree", html:`Your lifestyle answers show <b>more contact with mainstream America</b> than the five-dimension score does. The bars below show which dimensions are lower. Murray's consumption-based quiz tends to miss this gap.`};
+  if(gap<=-10) return {lab:"The two scores disagree", html:`Your five-dimension score shows <b>more ties to mainstream America</b> than your lifestyle answers do. The bars below show which dimensions are higher. The old quiz alone would have underrated you.`};
   return {lab:"The two scores broadly agree", html:`The lifestyle markers Murray relied on and the rebuilt structural measure land in <b>roughly the same place</b> for you, so the picture is consistent however you slice it.`};
 }
 
 function interpText(b){
-  if(b<=20) return `<p>You're deep inside what Murray called the new upper-class bubble. Most of the everyday textures of mainstream American life, the work, the places, the entertainments, the social mix, sit outside your daily experience.</p>`;
-  if(b<=40) return `<p>You're on the thick-bubble side of the country. There's some contact with mainstream life, but a lot of it reaches you secondhand. For reference, the median taker of Murray's original quiz scored about ${MEDIAN}.</p>`;
-  if(b<=60) return `<p>You're near the middle of the distribution, roughly where Murray's median taker landed (about ${MEDIAN}). You've got a real foot in both worlds: meaningful exposure to mainstream life alongside markers of the educated professional class.</p>`;
-  if(b<=80) return `<p>Your bubble is thin. Whether by upbringing, where you live, or who you spend time with, you're in regular contact with the mainstream of American life well beyond the educated-professional enclave.</p>`;
-  return `<p>Barely a bubble at all. By origin, place, habits, and social ties, your life is thoroughly woven into mainstream working- and middle-class America.</p>`;
+  if(b<=20) return `<p>By your Updated score, you're deep inside what Murray called the new upper-class bubble. Most of the everyday textures of mainstream American life, the work, the places, the entertainments, the social mix, sit outside your daily experience.</p>`;
+  if(b<=40) return `<p>By your Updated score, you're on the thick-bubble side of the country. There's some contact with mainstream life, but a lot of it reaches you secondhand. PBS quiz-takers' median, 2012: ${MEDIAN}.</p>`;
+  if(b<=60) return `<p>By your Updated score, you're near the middle of the scale, with a mix of contact with mainstream life and distance from it. PBS quiz-takers' median, 2012: ${MEDIAN}.</p>`;
+  if(b<=80) return `<p>By your Updated score, your bubble is thin. Whether by upbringing, where you live, or who you spend time with, you're in regular contact with the mainstream of American life well beyond the educated-professional enclave.</p>`;
+  return `<p>By your Updated score, there's barely a bubble at all. By origin, place, habits, and social ties, your life is thoroughly woven into mainstream working- and middle-class America.</p>`;
 }
 
 function renderResults(){
@@ -521,9 +525,10 @@ function renderResults(){
         <div class="scale">
           <div class="scale-track">
             <div class="scale-fill" style="width:${bubble}%"></div>
-            <div class="scale-med" style="left:${MEDIAN}%" title="U.S. median ${MEDIAN}"></div>
+            <div class="scale-med" style="left:${MEDIAN}%" title="PBS quiz-takers' median, 2012: ${MEDIAN}"></div>
           </div>
-          <div class="scale-cap"><span>0 · thick</span><span>median ${MEDIAN}</span><span>thin · 100</span></div>
+          <div class="scale-cap"><span>0 · thick</span><span>thin · 100</span></div>
+          <div class="scale-note">PBS quiz-takers' median, 2012: ${MEDIAN}</div>
         </div>
       </div>
       <div class="scorebox b">
@@ -535,7 +540,8 @@ function renderResults(){
             <div class="scale-fill" style="width:${refined}%"></div>
             <div class="scale-med" style="left:${MEDIAN}%"></div>
           </div>
-          <div class="scale-cap"><span>0 · thick</span><span>median ${MEDIAN}</span><span>thin · 100</span></div>
+          <div class="scale-cap"><span>0 · thick</span><span>thin · 100</span></div>
+          <div class="scale-note">PBS quiz-takers' median, 2012: ${MEDIAN}</div>
         </div>
       </div>
     </div>
@@ -569,11 +575,13 @@ function renderResults(){
         <p><b>Same ruler, two methods.</b> Both scores run 0&ndash;100 in the units of Murray's original quiz, where a higher number means a thinner bubble. That's what makes them comparable: a move from one to the other reads as up or down on one scale, not a switch between scales.</p>
         <p><b>Updated score (Track 1)</b> keeps Murray's exact 25-item structure and origin-weighted scoring, but replaces markers that have decayed since 2012. The pickup item is re-anchored (the F-150 is now owned across class lines, so an EV/Subaru/luxury answer is the elite tell); cigarettes become smoking, vaping, or pouches; "network TV" becomes ad-supported vs. ad-free streaming; the Avon item becomes any direct-sales/MLM recruiting; daytime talk and the Branson recognition test are refreshed. It still leans heavily on lifestyle and consumption.</p>
         <p><b>Refined score (Track 2)</b> splits the one number Murray collapsed into five 0&ndash;20 dimensions, then sums them. <b>Roots</b> (childhood class) and <b>Current footing</b> (your own schooling, income, and work) are measured separately, so a working-class kid who became a banker no longer reads the same as someone born into the professional class. <b>Place</b> uses neighborhood and regional mix; <b>Information</b> uses your media, sport, and worship diet; <b>People</b> measures whether your close friendships actually cross class, education, and political lines, the dimension research on economic mobility (Chetty et al., 2022) finds most predictive. It barely scores brand trivia, which is why it can diverge from the updated score.</p>
+        <p><b>The five bands.</b> 0&ndash;20 very thick bubble, 21&ndash;40 thick bubble, 41&ndash;60 middle of the pack, 61&ndash;80 thin bubble, 81&ndash;100 very thin bubble.</p>
         <p><b>Caveats.</b> Like Murray's, this is a self-administered instrument, not a validated diagnostic; treat the bands and the gap between your two scores as the signal, not the exact digits. Consumption markers age fast, which is the whole reason for Track 2.</p>
       </div>
     </details>
 
     <div class="ractions">
+      <button class="btn-ghost" onclick="changeAnswer()">&larr; Change an answer</button>
       <button class="btn btn-primary" onclick="restart()">Retake the quiz</button>
       <button class="btn-ghost" onclick="copyScore(${bubble},${refined})" id="copybtn">Copy my scores</button>
       <span class="sr-only" role="status" id="copystatus"></span>
@@ -595,9 +603,15 @@ function renderResults(){
   }, 250); });
 }
 
-function restart(){ state.answers={}; state.i=0; state.screen="intro"; render(); focusHeading(); window.scrollTo({top:0,behavior:"instant"}); }
+// Reopen the last question; Back reaches the others and "See results" returns.
+function changeAnswer(){ state.i=TOTAL-1; state.screen="quiz"; shownAt=performance.now(); render(); focusHeading(); window.scrollTo({top:0,behavior:"instant"}); }
+// Refreshing or leaving partway through would lose every answer.
+window.addEventListener("beforeunload",(e)=>{
+  if(state.screen==="quiz" && Object.keys(state.answers).length){ e.preventDefault(); e.returnValue=""; }
+});
+function restart(){ if(!confirm("Clear all your answers and start over?")) return; state.answers={}; state.i=0; state.screen="intro"; render(); focusHeading(); window.scrollTo({top:0,behavior:"instant"}); }
 function copyScore(b,r){
-  const txt = `My 2026 "bubble" scores: Updated ${b}/100, Refined ${r}/100 (higher = thinner bubble; U.S. median \u2248 ${MEDIAN}).`;
+  const txt = `My 2026 "bubble" scores: Updated ${b}/100, Refined ${r}/100 (higher = thinner bubble; PBS quiz-takers' median, 2012: ${MEDIAN}).`;
   const el=document.getElementById("copybtn");
   const st=document.getElementById("copystatus");
   const flash=(msg)=>{ if(!el) return; const o=el.dataset.label||el.textContent; el.dataset.label=o; el.textContent=msg; if(st) st.textContent=msg; setTimeout(()=>{ el.textContent=o; if(st) st.textContent=""; },1600); };
